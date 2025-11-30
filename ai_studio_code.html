@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的二次元主页</title>
+    <!-- 引入图标库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- 引入字体 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;500;700&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #ff9a9e;
+            --secondary-color: #fad0c4;
+            --text-color: #4a4a4a;
+            --glass-bg: rgba(255, 255, 255, 0.25);
+            --glass-border: rgba(255, 255, 255, 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Quicksand', 'Noto Sans SC', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-color);
+        }
+
+        /* 背景Canvas */
+        #sakura-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* 主容器 */
+        .container {
+            position: relative;
+            z-index: 2;
+            perspective: 1000px; /* 3D透视 */
+        }
+
+        /* 玻璃拟态卡片 */
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 40px;
+            width: 380px;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            transform-style: preserve-3d;
+            transition: transform 0.1s; /* 丝滑移动的关键 */
+            animation: fadeIn 1s ease-out forwards;
+        }
+
+        /* 头像 */
+        .avatar-box {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 20px;
+            transform: translateZ(30px); /* 3D突起效果 */
+        }
+
+        .avatar {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+            transition: transform 0.5s ease;
+        }
+
+        .avatar:hover {
+            transform: rotate(360deg) scale(1.05);
+        }
+
+        /* 名字与标语 */
+        h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            color: #fff;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transform: translateZ(20px);
+        }
+
+        .subtitle {
+            font-size: 16px;
+            color: #fff;
+            background: rgba(0,0,0,0.1);
+            padding: 5px 15px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-bottom: 25px;
+            transform: translateZ(20px);
+        }
+
+        /* 打字机文字区域 */
+        .bio {
+            height: 40px;
+            font-size: 15px;
+            color: #555;
+            margin-bottom: 30px;
+            font-weight: 500;
+            transform: translateZ(20px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .cursor {
+            display: inline-block;
+            width: 2px;
+            background-color: #555;
+            animation: blink 1s infinite;
+        }
+
+        /* 社交按钮 */
+        .social-links {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            transform: translateZ(40px);
+        }
+
+        .social-btn {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-decoration: none;
+            color: #ff758c;
+            font-size: 20px;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* 弹性过渡 */
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+
+        .social-btn:hover {
+            background: #fff;
+            color: #ff7eb3;
+            transform: translateY(-5px) scale(1.1);
+            box-shadow: 0 10px 20px rgba(255, 117, 140, 0.3);
+        }
+
+        /* 底部导航 */
+        .actions {
+            margin-top: 35px;
+            transform: translateZ(25px);
+        }
+
+        .action-btn {
+            padding: 10px 30px;
+            border: none;
+            border-radius: 50px;
+            background: linear-gradient(45deg, #ff9a9e 0%, #fad0c4 99%, #fad0c4 100%);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(255, 154, 158, 0.4);
+            text-decoration: none;
+        }
+
+        .action-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(255, 154, 158, 0.6);
+        }
+
+        /* 动画定义 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* 响应式适配 */
+        @media (max-width: 480px) {
+            .card {
+                width: 90%;
+                padding: 30px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 背景樱花 Canvas -->
+    <canvas id="sakura-canvas"></canvas>
+
+    <div class="container" id="card-container">
+        <div class="card" id="profile-card">
+            <div class="avatar-box">
+                <!-- 这里替换你的头像链接 -->
+                <img src="https://i.pinimg.com/564x/9b/38/54/9b38546b41d24c88593a203f13f1c5c0.jpg" alt="Avatar" class="avatar">
+            </div>
+            
+            <h1>KIZUNA</h1>
+            <div class="subtitle">Full Stack Otaku</div>
+            
+            <div class="bio">
+                <span id="typing-text"></span><span class="cursor">|</span>
+            </div>
+
+            <div class="social-links">
+                <!-- 替换你的链接 -->
+                <a href="#" class="social-btn" title="Github"><i class="fab fa-github"></i></a>
+                <a href="#" class="social-btn" title="Twitter"><i class="fab fa-twitter"></i></a>
+                <a href="#" class="social-btn" title="Bilibili"><i class="fab fa-bilibili"></i></a>
+                <a href="mailto:example@mail.com" class="social-btn" title="Email"><i class="fas fa-envelope"></i></a>
+            </div>
+
+            <div class="actions">
+                <a href="#" class="action-btn">进入空间 <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. 3D 视差卡片效果 ---
+        const container = document.getElementById('card-container');
+        const card = document.getElementById('profile-card');
+
+        // 鼠标移动事件
+        document.addEventListener('mousemove', (e) => {
+            const xAxis = (window.innerWidth / 2 - e.pageX) / 25;
+            const yAxis = (window.innerHeight / 2 - e.pageY) / 25;
+            
+            // 限制旋转角度，防止太夸张
+            card.style.transform = `rotateY(${xAxis}deg) rotateX(${yAxis}deg)`;
+        });
+
+        // 鼠标移入
+        container.addEventListener('mouseenter', () => {
+            card.style.transition = 'none'; // 移入时移除过渡，让跟随更实时
+        });
+
+        // 鼠标移出复原
+        container.addEventListener('mouseleave', () => {
+            card.style.transition = 'transform 0.5s ease'; // 加上过渡让复原更平滑
+            card.style.transform = `rotateY(0deg) rotateX(0deg)`;
+        });
+
+
+        // --- 2. 打字机特效 ---
+        const textElement = document.getElementById('typing-text');
+        const texts = ["代码与霓虹，编织梦想。", "今日も一日がんばるぞい！", "保持热爱，奔赴山海。"];
+        let textIndex = 0;
+        let charIndex = 0;
+        let isDeleting = false;
+        let typeSpeed = 100;
+
+        function type() {
+            const currentText = texts[textIndex];
+            
+            if (isDeleting) {
+                textElement.textContent = currentText.substring(0, charIndex - 1);
+                charIndex--;
+                typeSpeed = 50;
+            } else {
+                textElement.textContent = currentText.substring(0, charIndex + 1);
+                charIndex++;
+                typeSpeed = 150;
+            }
+
+            if (!isDeleting && charIndex === currentText.length) {
+                isDeleting = true;
+                typeSpeed = 2000; // 打完字停顿一下
+            } else if (isDeleting && charIndex === 0) {
+                isDeleting = false;
+                textIndex = (textIndex + 1) % texts.length;
+                typeSpeed = 500;
+            }
+
+            setTimeout(type, typeSpeed);
+        }
+        
+        document.addEventListener('DOMContentLoaded', type);
+
+
+        // --- 3. 樱花飘落 Canvas (简化优化版) ---
+        const canvas = document.getElementById('sakura-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const petals = [];
+        const petalCount = 60; // 花瓣数量
+
+        class Petal {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height - canvas.height;
+                this.size = Math.random() * 15 + 10;
+                this.speed = Math.random() * 2 + 1;
+                this.angle = Math.random() * 360;
+                this.spin = Math.random() < 0.5 ? 1 : -1;
+                this.opacity = Math.random() * 0.5 + 0.3;
+            }
+
+            update() {
+                this.y += this.speed;
+                this.x += Math.sin(this.angle * Math.PI / 180) * 0.5;
+                this.angle += this.spin;
+
+                if (this.y > canvas.height) {
+                    this.y = -20;
+                    this.x = Math.random() * canvas.width;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle * Math.PI / 180);
+                ctx.globalAlpha = this.opacity;
+                
+                // 绘制花瓣形状
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.bezierCurveTo(this.size / 2, -this.size / 2, this.size, 0, 0, this.size);
+                ctx.bezierCurveTo(-this.size, 0, -this.size / 2, -this.size / 2, 0, 0);
+                ctx.fillStyle = '#ffc0cb'; // 粉色
+                ctx.fill();
+                
+                ctx.restore();
+            }
+        }
+
+        function initPetals() {
+            for (let i = 0; i < petalCount; i++) {
+                petals.push(new Petal());
+            }
+        }
+
+        function animatePetals() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            petals.forEach(petal => {
+                petal.update();
+                petal.draw();
+            });
+            requestAnimationFrame(animatePetals);
+        }
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        initPetals();
+        animatePetals();
+
+    </script>
+</body>
+</html>
